@@ -56,3 +56,9 @@
 - **Open:** packs in a real two-browser online room; real iPhone.
 
 ## 2026-10-28 — wave 3 kit sweep (builder A2): game-coach 1.2.0 + game-pwa 1.4.0 copied, offer `place:'auto'` avoiding Start, local link colour dropped; `node --test` 48/48 + quit browser test, pwa-check 18/18, offer/settings rect checks pass at 393/320/659×393.
+
+## 2026-11-27 — fit pass (spacing / sizing only)
+- **Asked:** Tim: "spacing, sizing, and making sure the user can actually see the full screen and everything ... go through every game". Crowded Play state: 10 seats, longest science-pack words, 16 covered, 12 turns of clues.
+- **Built:** flying cover keeps the landed word size (was 24 px and cut); 320 px: thinner wood edge/gaps + 10 px for 9+ letter words (squeeze 66% → 74%) and tighter panel top so Give clue stays on screen; `.btn.small` 32 → 36 px; laptop seat plates wrap to 2 rows. Build 2026-11-27.1, style v14, app v18, pwa 20.
+- **Verified:** new `tests/fit-ui.mjs` (117 failures on the old code → all pass, WebKit, 5 sizes × 3 states), `node --test` 48/48, `tools/layout-check.mjs` webkit pass, pwa-check 18/18, quit browser test pass. Before/after shots: scratchpad `codenames-fit/before|after`.
+- **Open:** phone seat plates still scroll in one row with a full room; real iPhone.

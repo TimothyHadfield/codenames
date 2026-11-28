@@ -6,7 +6,7 @@ import './fx.js';
 import { createSfx } from './sfx.js';
 import * as KIT from './kit.js?v=12';
 
-const BUILD = '2026-10-28.3';
+const BUILD = '2026-11-27.1';
 const LS = 'codenames:v1';
 const $ = (s, el = document) => el.querySelector(s);
 const esc = s => String(s ?? '').replace(/[&<>"']/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
@@ -328,6 +328,12 @@ function flyCovers(root) {
     cv.classList.add('flying');
     const g = cv.cloneNode(true);
     g.classList.remove('new', 'flying'); g.classList.add('still', 'ghost');
+    // the copy flies outside its card, where the card's cqw sizes don't reach (the word came out 24 px and
+    // cut off): give it the landed tile's sizes
+    for (const sel of ['.cw', 'svg']) {
+      const from = cv.querySelectorAll(sel), to = g.querySelectorAll(sel);
+      from.forEach((f, k) => { const cs = getComputedStyle(f); if (sel === 'svg') { to[k].style.width = cs.width; to[k].style.height = cs.height; } else { to[k].style.fontSize = cs.fontSize; to[k].style.letterSpacing = cs.letterSpacing; } });
+    }
     g.style.cssText += `;position:fixed;inset:auto;left:${b.left}px;top:${b.top}px;width:${b.width}px;height:${b.height}px;margin:0;z-index:30;pointer-events:none`;
     document.body.appendChild(g);
     const dx = a.left + a.width / 2 - (b.left + b.width / 2), dy = a.top + a.height / 2 - (b.top + b.height / 2), s = a.width / b.width;

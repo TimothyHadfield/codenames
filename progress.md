@@ -1,7 +1,7 @@
 # Codenames — progress
 
 ## START HERE
-Read this file, then `CLAUDE.md`, then the last entry of `chat.md`. Last updated: 2026-10-28 (wave 3: word packs, house rule, speed, bigger words, videos; build 2026-10-28.1).
+Read this file, then `CLAUDE.md`, then the last entry of `chat.md`. Last updated: 2026-11-27 (fit pass, build 2026-11-27.1).
 
 Live: https://timothyhadfield.github.io/codenames/ · Repo: https://github.com/TimothyHadfield/codenames
 
@@ -27,6 +27,7 @@ Phase 2 of the board-game wave is built: exact-rules play (classic, two-player, 
 | Improvement pass (2026-10-27) | Done, live d7385ed: guided first game (board TUT7, clue INSTRUMENT 2) + Rules sheet (`_coach`), My stats + 11 achievements + Daily puzzle with share line (`_profile`; Hint/Undo/second Daily go = unrated "With Hint or Undo"), home-screen install + offline (`_pwa`, `tests/pwa-check.json` 18/18), Undo vs computer (not in Daily), end-of-game replay, sand timers (Settings → Turn timer while you're to act; Table tab Start/Stop), opens on Play, laptop cards start under the bar, phone Table bottom filled by the timer, 4 agent + 2 bystander cover figures, assassin scene + win wave (off with Animations off / Reduce Motion). Codenames' kit glue is `js/kit.js` |
 | Table look (2026-10-20) | Done: dark-wood table (shared `_table` copied unchanged into `css/table.css` + `js/table.js`), 5×5 beige codename cards at the real ratio (68:44) with the upside-down word on top and the white word strip, agent cover cards dropped with slight jitter, red/blue (Duet: green) agent stacks with counts, the clue on a notepad slip, seat plates for others across the board, your plate + key card in a stand at your edge, a 7° board tilt, a deal-in on start, and the cover card flying from its stack. `fx.js` re-copied as 1.0.3 |
 | Wave 3 (2026-10-28, build 2026-10-28.1) | Done: **6 word packs** (Food, Animals, Places, Science, Sports, Pop & fun; 70–75 words each, our own lists in `tools/packs.txt`, built by `tools/build_packs.py` from GloVe 6B into `data/packs.json` + `data/packs/<id>.bin`, loaded only when used; work online; Table tab, Daily and guided game stay base). **House rule** "Unlimited guesses" (off by default). **Computer speed** Slow/Normal/Fast. **Bigger words** switch. **Rules → Videos** tab (5 YouTube links, ids checked by oEmbed 10-28: 9BSi6Gi3Bzo CGE, J8RWBooJivg Watch It Played, BCf_APiCr-Q Top TableTop Duet, 3-jmnTW9O0E Rapid Rules clues, 5yZqoSOpb1s Legendary Tactics). Test: `tests/packs.test.mjs` |
+| Fit pass 2026-11-27 (build 2026-11-27.1) | Done: crowded Play game (10 seats, longest science words, 16 covered, 12 turns) checked as spymaster / guesser / early at 393, 320, 659x393, 1280, 1440. Fixed: the cover flying in from the stack drew its word at 24 px and cut it ("ATELLI", "RYSTA"; now the landed size); 320 px: 10-letter words squeezed to 66% (now 74%+, cards 56 → 59 px) and Give clue kept above the tab bar; small buttons (Quit, Undo) 32 → 36 px; laptop: a full room's seat plates wrap to a second row (4 of 9 were scrolled off). Test: `node tests/fit-ui.mjs` (state builder `tests/fit-state.mjs`; failed 117 checks on the old code) |
 | Quit = loss (2026-10-27, build 14) | Done: quitting a game vs the computer after your first move (a Daily puzzle from the start) records a loss in My stats (`extra.quit`, toast "Game left: counted as a loss"; the Quit sheet says "It counts as a loss in My stats."). Guided game, pass-the-phone two-team games and a quit before moving never count. Starting another game over an unfinished one counts the same. Test: `node tests/quit.browser.mjs` (WebKit; failed 3/7 on the old code) |
 
 ## Authorized next steps
@@ -125,6 +126,7 @@ Computer team vs computer team (`tools/head2head.mjs`, 400 games per pair, colou
 - Duet sudden death: a player may point only while the partner's side has agents; alternate when both can (2026-10-20, after QA found an unwinnable case).
 - 10-27 (Tim's calls, plainest version built): sand timers are advisory (nothing happens at 0:00); Daily = "You guess" at Normal; app opens on Play; level names Safe/Normal/Bold; achievement names; no per-friend record; word themes/languages not built.
 - 10-28 (plainest version, Tim may change): pack names/lists are ours; a pack board is about a third pack words (measured, above); "Unlimited guesses" is the only house rule (sourced as a common table rule; the computer still stops at its number). Not built: "soft assassin" and "bonus 9th card" (no source found), packs on the Table tab (phones sharing a code could mismatch).
+- 11-27 fit pass: on a phone a full room's seat plates still scroll in one row (the one to act is kept in view); wrapping 9 plates would take 2-3 rows of board height. Phone on its side keeps hiding the plates (the clue slip names who acts).
 - Clue "same stem" rule = shared start of 3+ letters and both endings are plain word endings (s, ed, ing, y/ies...), so stay/STAR is allowed and making/MAKE is not.
 
 ## NOT verified
@@ -139,6 +141,7 @@ Computer team vs computer team (`tools/head2head.mjs`, 400 games per pair, colou
 - Edge pass: online double-tap guard and Create/Join guard checked by code only (a single browser couldn't make the double send happen); two real phones in one room not run. Two tabs both visible side by side may both move the computer (same move, so harmless) — not run.
 
 - Improvement pass: install-to-home-screen and offline only in the pwa-check harness (WebKit), not on a real iPhone; share sheet (navigator.share) not run (headless falls back to clipboard); the assassin scene and win wave seen only in headless screenshots; quitting a rated game mid-way records nothing (a losing game can be dropped).
+- Fit pass 2026-11-27: headless WebKit only; the 10-seat state is local with stand-in seat kinds (no real online room with 10 names); 320 x 568 leaves Give clue ~5 px above the tab bar.
 - Wave 3: packs online checked by code and unit tests only (no two-browser room run); YouTube links open only checked as hrefs; Computer speed timing not timed on a phone; pack strength is the 50d stand-in, 150 games per pack (about ±4%).
 
 ## Rejected / parked
