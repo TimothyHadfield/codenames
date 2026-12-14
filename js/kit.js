@@ -62,6 +62,23 @@ export function result(g) {
   return out;
 }
 
+// ---- the game log (kit 2.0): names for the Stats tab and one game's own numbers
+export const LOG = { scoreName: 'Their agents left', roundsName: 'Clues', note: 'No undo, hints, ideas or odds. Quitting is a loss.', par: q => (q.m === 'computer' ? 0.5 : null),
+  x: { right: { name: 'Guesses right', pct: true }, per: { name: 'Found per clue', dp: 2 }, run: { name: 'Most on one clue', dp: 1 }, wrong: { name: 'Wrong guesses', dp: 1 },
+    boom: { name: 'Lost to the assassin', pct: true }, clue: { name: 'Your clues vs the computer\'s', pct: true }, left: { name: 'Duet agents left', dp: 1 } } };
+export const variantOf = pub => [{ coop: 'Two-player', classic: 'Two teams', duet: 'Duet' }[pub.variant], pub.pack && pub.pack !== 'base' ? 'word pack' : '', pub.rules && pub.rules.unlimited ? 'unlimited guesses' : ''].filter(Boolean).join(', ');
+// team: your side ('R'/'B'); ratings: what your own clues were worth when you gave them
+export function details(pub, team, ratings) {
+  const duet = pub.variant === 'duet', H = pub.history.filter(h => !h.dummy && !h.penalty && (duet || h.team === team));
+  const g = H.flatMap(h => h.guesses.map(x => (duet ? x.color === 'G' : x.color === team))), clues = H.filter(h => !h.sudden).length, over = pub.phase === 'over';
+  const ok = g.filter(Boolean).length, run = Math.max(0, ...H.map(h => h.guesses.filter(x => (duet ? x.color === 'G' : x.color === team)).length));
+  const rs = Object.values(ratings || {}).filter(r => r.alt && r.alt.exp > 0), sum = f => rs.reduce((a, r) => a + f(r), 0);
+  const win = duet ? !!pub.winner : pub.winner === team;
+  return { score: pub.variant === 'coop' && over ? (win ? pub.score : 0) : undefined, rounds: clues, variant: variantOf(pub),
+    x: { right: g.length ? ok / g.length : null, per: clues ? ok / clues : null, run, wrong: g.length - ok, boom: over ? (!win && pub.reason === 'assassin' ? 1 : 0) : null,
+      clue: rs.length ? Math.min(1, sum(r => r.exp) / sum(r => r.alt.exp)) : null, left: duet ? pub.left : null } };
+}
+
 // The Daily puzzle's result as a line to paste in a chat: one square per guess, by turn.
 export function shareLine(day, pub) {
   const sq = { R: '🟥', B: '🟦', N: '🟨', A: '⬛', G: '🟩' };

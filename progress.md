@@ -1,6 +1,8 @@
 # Codenames — progress
 
 ## START HERE
+2026-12-14 (build 2026-12-14.1, pwa 21): **game log + challenge games** (profile kit 2.0, copied unchanged). `logSync()` in `js/app.js` runs on every `renderAll()`; names and per-game numbers are `LOG`/`details` in `js/kit.js`. A challenge game has no Undo, Hint, Idea, odds, heat or Links tab until it ends; the mark sits in the top bar. Pass-the-phone is logged but never a challenge. Short phones get slimmer New-game choices. Online games are now logged (not rated); not checked on live Firebase. Test: `node tests/challenge-ui.mjs <url> <outDir>`.
+
 Read this file, then `CLAUDE.md`, then the last entry of `chat.md`. Last updated: 2026-11-27 (fit pass, build 2026-11-27.1).
 
 Live: https://timothyhadfield.github.io/codenames/ · Repo: https://github.com/TimothyHadfield/codenames

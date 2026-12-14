@@ -4,9 +4,9 @@ import * as E from './engine.js';
 import { game, setAssoc, setBoardWords, setPacks, role, seatName, stateFromViews } from './game.js?v=9'; // ?v: Pages caches modules 10 min; a stale game.js would miss new exports
 import './fx.js';
 import { createSfx } from './sfx.js';
-import * as KIT from './kit.js?v=12';
+import * as KIT from './kit.js?v=21';
 
-const BUILD = '2026-11-27.1';
+const BUILD = '2026-12-14.1';
 const LS = 'codenames:v1';
 const $ = (s, el = document) => el.querySelector(s);
 const esc = s => String(s ?? '').replace(/[&<>"']/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
@@ -131,10 +131,44 @@ if (PF) {
   try {
     PF.init({
       game: 'codenames', levels: KIT.LEVELS, achievements: KIT.ACHIEVEMENTS,
-      modes: { computer: { name: 'Two teams vs computer' }, help: { name: 'With Hint or Undo' }, guess: { name: 'You guess' }, give: { name: 'You give clues' }, duet: { name: 'Duet' }, pass: { name: 'Pass the phone' }, online: { hide: true } },
+      modes: { computer: { name: 'Two teams vs computer' }, help: { name: 'With Hint or Undo' }, guess: { name: 'You guess' }, give: { name: 'You give clues' }, duet: { name: 'Duet' }, pass: { name: 'Pass the phone' }, online: { name: 'Online' } },
+      log: KIT.LOG,
       daily: { title: 'Daily puzzle', onPlay: () => startDaily() },
       onChange: what => { if ((what === 'me' || what === 'import' || what === 'result') && S.tab === 'play' && !S.play) renderPlay(); },
     });
+  } catch (e) { /* stats are optional */ }
+}
+// the game log (kit 2.0) follows the table: opens the record, or carries it on after a reload (repeats are ignored)
+const slotNow = () => (S.play && S.play.kind === 'online' ? 'online' : 'g');
+const isChal = () => !!(PF && S.play && !S.play.tutorial && PF.isChallenge(slotNow()));
+const chalNow = () => isChal() && !(currentSnap()?.pub?.phase === 'over'); // help stays off until the game ends
+// leaving a challenge game says what it costs first: true = it asked, and then() runs on yes
+function chalAsk(then) {
+  const slot = slotNow(), o = PF && PF.openGame(slot);
+  if (!o || !o.c) return false;
+  PF.confirmQuit(slot).then(y => { if (y) then(); });
+  return true;
+}
+function logSync() {
+  if (!PF) return;
+  try {
+    const P = S.play;
+    if (P && P.kind === 'online') {
+      const sn = osnap, pub = sn && sn.pub;
+      if (!pub || !(sn.mySeat >= 0)) return;
+      const team = pub.variant === 'duet' ? null : roleFromPub(pub, sn.mySeat).team, cpu = sn.seats.filter(q => q.kind === 'computer').map(() => pub.style);
+      if (pub.phase !== 'over') PF.begin({ slot: 'online', key: sn.code, mode: 'online', players: sn.seats.length, seat: pub.variant === 'classic' ? (team === pub.start ? 1 : 2) : null, variant: KIT.variantOf(pub), opp: cpu });
+      else if (PF.openGame('online')) PF.recordResult({ mode: 'online', level: null, won: pub.variant === 'duet' ? !!pub.winner : pub.winner === team, log: { ...KIT.details(pub, team), slot: 'online' } });
+      return;
+    }
+    let room = null; try { room = localStorage.getItem('online.codenames'); } catch (e) { /* blocked */ }
+    if (!room && !roomBusy) PF.settle(false, 'online');
+    if (!P || P.tutorial) { PF.settle(false); return; }
+    if (P.recorded || game.isOver(P.state)) return;
+    const st = P.state, many = humansIn(P) > 1, i = P.seats.indexOf('human');
+    const mode = many ? 'pass' : st.variant === 'duet' ? 'duet' : st.variant === 'coop' ? (i === 0 ? 'give' : 'guess') : 'computer';
+    PF.begin({ key: P.id, mode, level: mode === 'computer' ? st.style : null, players: P.seats.length, seat: mode === 'computer' ? (myTeamOf(P) === st.start ? 1 : 2) : null, variant: KIT.variantOf(game.publicView(st)),
+      opp: P.seats.filter(k => k === 'computer').map(() => st.style), daily: !!P.daily, challenge: P.fresh && !many ? undefined : false });
   } catch (e) { /* stats are optional */ }
 }
 const isTutorial = () => !!(S.play && S.play.kind === 'local' && S.play.tutorial);
@@ -149,6 +183,7 @@ function openRules(open) { if (COACH) { closeSheet(); COACH.rules({ ...KIT.rules
 function startTutorial() {
   if (!tour) return;
   if (!ASSOC) return toast('Word links still loading');
+  if (chalAsk(() => { abandonGame(); startTutorial(); })) return;
   COACH.closeOffer();
   tour.reset();
   startLocal('coop', ['computer', 'human'], { code: KIT.TUTORIAL.code, style: 'normal', tutorial: true });
@@ -614,7 +649,7 @@ function stopGame() { gen++; clearTimeout(botTimer); botTimer = null; hint = nul
 const humansIn = P => (P && P.seats ? P.seats.filter(k => k === 'human').length : 0);
 // Undo only with one person at the phone (pass-the-phone would show the next player's view) and not after the end
 // and never in the Daily puzzle (the computer's clues don't change, so Undo would let you retry until perfect)
-function canUndo() { const P = S.play; return !!(P && P.kind === 'local' && !P.daily && humansIn(P) === 1 && !game.isOver(P.state)); }
+function canUndo() { const P = S.play; return !!(P && P.kind === 'local' && !P.daily && !isChal() && humansIn(P) === 1 && !game.isOver(P.state)); }
 function undoMove() {
   const P = S.play;
   if (!canUndo() || !P.undo || !P.undo.length) return;
@@ -642,7 +677,8 @@ function recordIfOver() {
   P.recorded = true; save();
   if (!PF) return;
   try {
-    PF.recordResult(KIT.result({ seats: P.seats, pub: game.publicView(P.state), myTeam: myTeamOf(P), style: P.state.style, helped: !!(P.helped || P.hints), daily: P.daily || null }));
+    const pub = game.publicView(P.state);
+    PF.recordResult({ ...KIT.result({ seats: P.seats, pub, myTeam: myTeamOf(P), style: P.state.style, helped: !!(P.helped || P.hints), daily: P.daily || null }), ...(pub.variant === 'duet' ? { score: null } : {}), log: KIT.details(pub, myTeamOf(P), P.ratings) });
   } catch (e) { /* stats are optional */ }
 }
 // Leaving a game vs the computer before it ends counts as a loss once you've made a move (a Daily puzzle
@@ -652,18 +688,19 @@ function quitCounts() {
   return !!(PF && P && P.kind === 'local' && !P.recorded && !P.tutorial && !game.isOver(P.state) && (P.moved || P.daily));
 }
 function abandonGame() {
-  if (!quitCounts()) return;
+  if (!quitCounts()) { if (PF) PF.abandon(); return; }   // only a challenge game counts it
   const P = S.play;
   P.recorded = true; save();
   try {
     const r = KIT.result({ seats: P.seats, pub: game.publicView(P.state), myTeam: myTeamOf(P), style: P.state.style, helped: !!(P.helped || P.hints), daily: P.daily || null });
-    if (r.mode === 'pass') return;
-    PF.recordResult({ ...r, won: false, draw: false, score: null, extra: { ...(r.extra || {}), quit: true } });
+    if (r.mode === 'pass') { PF.abandon(); return; }
+    PF.recordResult({ ...r, won: false, draw: false, score: null, extra: { ...(r.extra || {}), quit: true }, log: { ...KIT.details(game.publicView(P.state), myTeamOf(P), P.ratings), abort: true } });
     toast('Game left: counted as a loss');
   } catch (e) { /* stats are optional */ }
 }
 function startDaily() {
   if (!ASSOC) return toast('Word links still loading');
+  if (chalAsk(() => { abandonGame(); startDaily(); })) return;
   const day = PF ? PF.daily.date() : new Date().toISOString().slice(0, 10);
   const rng = PF ? PF.daily.rng(day) : Math.random;
   const again = !!(PF && PF.daily.played(day));
@@ -734,7 +771,7 @@ function startLocal(variant, seats, extra = {}) {
   const options = { variant, style: style || S.settings.style, timer: S.settings.duetTimer, code,
     pack: plain ? null : S.settings.pack, rules: plain ? {} : { unlimited: !!S.settings.unlimited } };
   const st = game.setup(seats.length, options, rng || Math.random, seats.map(k => ({ kind: k })));
-  S.play = { kind: 'local', variant, seats, state: st, lastSeat: null, shown: null, ratings: {}, hints: 0, undo: [], id: Date.now().toString(36), ...keep };
+  S.play = { kind: 'local', variant, seats, state: st, lastSeat: null, shown: null, ratings: {}, hints: 0, undo: [], id: Date.now().toString(36), fresh: true, ...keep };
   if (COACH) COACH.closeOffer();
   turnClock.reset();
   draft.play = { word: '', n: 1 };
@@ -841,7 +878,7 @@ function renderPlay() {
     const open = duet ? pub.found.map((f, p) => !f && !pub.byst[p].includes(myRole.side === 'A' ? 'B' : 'A')) : pub.revealed.map(r => !r);
     odds = oddsBlock(boardIdx, key, open, duet ? 'G' : pub.turn, draft.play.word, draft.play.n, { covered: duet ? pub.found : pub.revealed });
   }
-  const heat = odds && S.settings.heat ? odds.heat : null;
+  const heat = odds && S.settings.heat && !chalNow() ? odds.heat : null;
   const boardKey = `p:${pub.w.join(',')}:${pub.variant}`;
   const coverTeam = pub.phase === 'dummy' ? (pub.turn) : pub.turn;
   const bHTML = boardHTML(boardKey, pub.w, p => {
@@ -878,9 +915,9 @@ function renderPlay() {
   else if (over) panel = reviewHTML(pub, myRole);
   else if (iGive) {
     panel = `<h3>Your clue</h3>${clueInput('play', 'One word')}
-      <div class="row" style="margin-top:10px"><button class="btn main" data-act="give" ${!draft.play.word || odds?.bad ? 'disabled' : ''}>Give clue</button><button class="btn" data-act="idea" data-ctx="play">${ART.robot.replace('<svg', '<svg width="16" height="16"')}Idea</button></div>${S.settings.odds ? odds.html : (odds.bad ? odds.html : '')}`;
+      <div class="row" style="margin-top:10px"><button class="btn main" data-act="give" ${!draft.play.word || odds?.bad ? 'disabled' : ''}>Give clue</button>${chalNow() ? '' : `<button class="btn" data-act="idea" data-ctx="play">${ART.robot.replace('<svg', '<svg width="16" height="16"')}Idea</button>`}</div>${S.settings.odds && !chalNow() ? odds.html : (odds.bad ? odds.html : '')}`;
   } else if (tapMode === 'guess') {
-    panel = `<div class="row"><b>Tap a word</b><span class="grow"></span>${pub.guessesMade > 0 ? '<button class="btn" data-act="pass">End turn</button>' : ''}<button class="btn" data-act="hint" ${ASSOC ? '' : 'disabled'}>Hint</button></div>${hintHTML(pub, boardIdx)}`;
+    panel = `<div class="row"><b>Tap a word</b><span class="grow"></span>${pub.guessesMade > 0 ? '<button class="btn" data-act="pass">End turn</button>' : ''}${chalNow() ? '' : `<button class="btn" data-act="hint" ${ASSOC ? '' : 'disabled'}>Hint</button>`}</div>${hintHTML(pub, boardIdx)}`;
   } else if (tapMode === 'cover') {
     panel = `<div class="row"><b>${pub.phase === 'dummy' ? `Their turn: cover one of their agents` : 'Penalty: cover one of your agents'}</b><span class="grow"></span><button class="btn" data-act="autocover" ${ASSOC ? '' : 'disabled'}>Pick for me</button></div>
       ${pub.phase === 'dummy' ? '<p class="small muted" style="margin-top:4px">Two-player rules <button class="q" data-help="coop">?</button></p>' : ''}`;
@@ -1026,8 +1063,10 @@ function renderSetup(el) {
   } else if (su.pick === 'online') {
     extra = onlineSetupHTML();
   }
+  const chal = PF && (su.pick === 'teams' ? su.seats.filter(k => k === 'human').length < 2 : su.pick !== 'duet' || su.duetPartner !== 'human') ? PF.challengeHTML() : '';
   el.innerHTML = `<div class="stage"><div class="panel setup" style="flex:1;max-width:560px;margin:0 auto;width:100%">
     <div class="row setup-head"><h3 style="margin:0">New game</h3><span class="grow"></span>${COACH ? '<button class="btn small" data-act="rules">Rules</button>' : ''}${PF ? `<button class="btn small pf-open" data-act="mystats">${PF.avatarSVG(PF.avatar, 20)}My stats</button>` : ''}</div>
+    ${chal}
     <div class="choices">
       ${opt('guess', ART.person.replace('<svg', '<svg style="color:#6ea8fe"'), 'You guess', 'Computer spymaster gives you clues')}
       ${opt('give', ART.robot.replace('<svg', '<svg style="color:#f0b354"'), 'You give clues', 'Computer guesses, you see the odds')}
@@ -1089,6 +1128,7 @@ async function ensureOnline() {
     // a pack room: this phone needs the pack's word links for odds, Idea and Pick for me
     const pk = snap.pub?.pack || snap.options?.pack;
     if (pk && pk !== 'base' && !packRows.has(pk)) ensurePack(pk).then(ok => { if (ok) renderAll(); });
+    if (PF && (snap.status === 'closed' || snap.status === 'left')) PF[snap.status === 'closed' ? 'cancel' : 'abandon']('online');
     if (snap.status === 'closed' || snap.status === 'left') { if (S.play?.kind === 'online') { S.play = null; save(); toast(snap.status === 'closed' ? 'Room closed' : 'You left the room'); } }
     renderAll();
   });
@@ -1159,6 +1199,7 @@ function linksBoard() {
 function renderLinks() {
   const el = $('#tab-links');
   if (!META) { el.innerHTML = ''; return; }
+  if (chalNow()) { el.innerHTML = '<div class="stage"><div class="panel" style="flex:1"><div class="msg">Off during a challenge game.</div></div></div>'; return; }
   const b = linksBoard();
   let mapHTML = '', side = '';
   if (!ASSOC) mapHTML = `<div class="msg">${assocErr ? 'Word links failed to load.' : 'Loading word links…'}</div>`;
@@ -1275,10 +1316,12 @@ function strengthTable() {
 // ------------------------------------------------------------------ top bar + render all
 function renderTop() {
   const t = $('#topInfo');
-  if (S.tab === 'play' && S.play && S.play.kind === 'online' && osnap?.code) t.innerHTML = `<span class="chip">Room ${esc(osnap.code)}</span>`;
+  if (S.tab === 'play' && isChal()) t.innerHTML = PF.markHTML(slotNow());
+  else if (S.tab === 'play' && S.play && S.play.kind === 'online' && osnap?.code) t.innerHTML = `<span class="chip">Room ${esc(osnap.code)}</span>`;
   else t.innerHTML = '';
 }
 function renderAll() {
+  logSync();
   if (S.tab !== 'play') $('#layer .cover')?.remove(); // pass-the-phone cover belongs to Play only; it comes back there
   document.querySelectorAll('.tabs button').forEach(b => b.classList.toggle('on', b.dataset.tab === S.tab));
   document.querySelectorAll('.tab').forEach(s => s.classList.toggle('on', s.id === 'tab-' + S.tab));
@@ -1354,17 +1397,21 @@ document.addEventListener('click', e => {
       try { act(game.bot({ state: st }, snap.mySeat)); } catch (x) { toast('Tap one of the agents to cover'); }
       break;
     }
-    case 'quit':
+    case 'quit': {
+      const go = () => { if (S.play?.kind === 'local') abandonGame(); else { if (PF) PF.abandon('online'); if (online) online.leave(); osnap = null; } stopGame(); S.play = null; save(); renderAll(); };
+      if (chalAsk(go)) break;
       if (S.play && !(currentSnap()?.status === 'finished') && S.play.kind === 'local') {
         sheet(`<h2>Quit this game?</h2>${quitCounts() ? '<p class="muted">It counts as a loss in My stats.</p>' : ''}<div class="btns"><button class="btn" id="no">Keep playing</button><button class="btn main" id="yes">Quit</button></div>`, sh => {
           $('#no', sh).onclick = closeSheet;
           $('#yes', sh).onclick = () => { closeSheet(); abandonGame(); stopGame(); S.play = null; save(); renderAll(); };
         });
       } else {
+        if (S.play?.kind === 'online' && PF) PF.abandon('online');
         if (S.play?.kind === 'online' && online) online.leave();
         stopGame(); S.play = null; osnap = null; save(); renderAll();
       }
       break;
+    }
     case 'pick': S.setup.pick = v; save(); renderPlay(); break;
     case 'seat': S.setup.seats[+v] = S.setup.seats[+v] === 'human' ? 'computer' : 'human'; save(); renderPlay(); break;
     case 'partner': S.setup.duetPartner = v; save(); renderPlay(); break;

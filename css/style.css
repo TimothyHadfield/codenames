@@ -468,3 +468,7 @@ html.big-words .card .w.l9 { font-size: clamp(10.5px, 17.5cqw, 33px); } /* 9+ le
 .choices.packs .choice { padding: 7px 12px; }
 .choices.packs .choice b { font-size: 15px; }
 .go-row .opts { flex-basis: 100%; }
+
+/* challenge switch at the top of New game (2026-12-14); short phones: slimmer choices, so every one still shows above Start */
+.setup > .pf-chal { margin-bottom: 8px; }
+@media (max-width: 899px) and (max-height: 700px) and (orientation: portrait) { .setup .choices { gap: 5px; } .setup .choice { padding-top: 6px; padding-bottom: 6px; min-height: 0; } .setup .choice svg { width: 30px; height: 30px; } .go-row { margin-top: 6px; } }
