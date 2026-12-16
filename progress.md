@@ -97,7 +97,7 @@ Computer team vs computer team (`tools/head2head.mjs`, 400 games per pair, colou
 ## Traps
 - **Kit sweep 2026-10-28:** game-coach 1.2.0 + game-pwa 1.4.0 copied (pwa data-version 19, BUILD 2026-10-28.3). The first-visit offer uses `place:'auto', avoid:['[data-act="start"]']` (it used to sit at the kit's default bottom spot; now it measures and lands at the top); the local `.coach-rules-body a` colour was removed (the kit does it; measured #2a4f9e).
 - **Kits re-copied 2026-10-27 (kitfix):** game-coach 1.1.0 (rules tabs wrap instead of scrolling sideways; a note beside a tall target keeps title + 2 lines + buttons) and game-pwa 1.3.0 (`data-extra` on the pwa.js tag caches files loaded later by script). Copies stay byte-identical to `../_coach` / `../_pwa`.
-- **online.js cache stamp (2026-10-27):** every import of `js/online.js` uses `?v=a3d0418b`, the `_online` content stamp. After a re-copy: put the new stamp from `node ../_online/tools/stamp.mjs` there, bump the importing file's `?v=` (and pwa.js `data-version`), then `node ../_online/tools/stamp.mjs --check .` must say OK.
+- **online.js cache stamp (2026-10-27):** every import of `js/online.js` uses `?v=9e5f984d`, the `_online` content stamp. After a re-copy: put the new stamp from `node ../_online/tools/stamp.mjs` there, bump the importing file's `?v=` (and pwa.js `data-version`), then `node ../_online/tools/stamp.mjs --check .` must say OK.
 - Changing `tools/board-words.txt` changes every seeded board (bump VERSION in both `build_assoc.py` and `engine.js`, update the pinned FROG snapshot test).
 - `node --test tests/` fails on Windows; use `node --test`.
 - Port 8231 is used by other agents' servers; this project used 8673 for local checks.
