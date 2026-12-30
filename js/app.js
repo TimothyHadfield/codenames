@@ -5,7 +5,7 @@ import { game, setAssoc, setBoardWords, setPacks, role, seatName, stateFromViews
 import './fx.js';
 import { createSfx } from './sfx.js';
 import * as KIT from './kit.js?v=21';
-import { findPlayers } from './online.js?v=9e5f984d';
+import { findPlayers } from './online.js?v=a77165e1';
 
 const BUILD = '2026-12-16.1';
 const LS = 'codenames:v1';
@@ -1123,7 +1123,7 @@ function onlineSetupHTML() {
 
 async function ensureOnline() {
   if (online) return online;
-  const mod = await import('./online.js?v=9e5f984d');
+  const mod = await import('./online.js?v=a77165e1');
   online = mod.createOnline({ game, gameId: 'codenames', botDelayMs: Math.round(900 * (BOT_SPEED[S.settings.botSpeed] || 1)) });
   online.on('change', snap => {
     osnap = snap;
