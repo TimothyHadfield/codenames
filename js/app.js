@@ -180,7 +180,8 @@ if (COACH) {
     pauseIf: () => S.tab !== 'play' || !isTutorial() || !!document.querySelector('#layer .sheet-back, #layer .cover') || (PF && PF.isOpen()),
   });
 }
-function openRules(open) { if (COACH) { closeSheet(); COACH.rules({ ...KIT.rules(), open }); } }
+// onClose + backStep (profile kit): the phone's Back closes the rules
+function openRules(open) { if (COACH) { closeSheet(); COACH.rules({ ...KIT.rules(), open, onClose: PF && PF.backStep(() => COACH.closeRules()) }); } }
 function startTutorial() {
   if (!tour) return;
   if (!ASSOC) return toast('Word links still loading');
