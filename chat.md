@@ -62,3 +62,6 @@
 - **Built:** flying cover keeps the landed word size (was 24 px and cut); 320 px: thinner wood edge/gaps + 10 px for 9+ letter words (squeeze 66% → 74%) and tighter panel top so Give clue stays on screen; `.btn.small` 32 → 36 px; laptop seat plates wrap to 2 rows. Build 2026-11-27.1, style v14, app v18, pwa 20.
 - **Verified:** new `tests/fit-ui.mjs` (117 failures on the old code → all pass, WebKit, 5 sizes × 3 states), `node --test` 48/48, `tools/layout-check.mjs` webkit pass, pwa-check 18/18, quit browser test pass. Before/after shots: scratchpad `codenames-fit/before|after`.
 - **Open:** phone seat plates still scroll in one row with a full room; real iPhone.
+
+## 2027-01-01 — shared kits e980ca45 / 2.5.2 / 1.0.4 (kit rollout builder, pwa 30)
+- Kits copied, imports tagged, Back stops a join in progress, no message for a join that was left. Verified on the emulators in WebKit with Duet (join and leave with the host away, Back while joining, reload without internet, host reload after a friend's move) + `node --test`.

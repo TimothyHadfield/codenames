@@ -1,13 +1,13 @@
 // Codenames site: Table (real-table companion), Play (computer / pass-the-phone / online),
 // Links (word connections explorer), Settings. Rules live in engine.js + game.js.
-import * as E from './engine.js';
-import { game, setAssoc, setBoardWords, setPacks, role, seatName, stateFromViews } from './game.js?v=9'; // ?v: Pages caches modules 10 min; a stale game.js would miss new exports
-import './fx.js';
-import { createSfx } from './sfx.js';
+import * as E from './engine.js?v=1';
+import { game, setAssoc, setBoardWords, setPacks, role, seatName, stateFromViews } from './game.js?v=10'; // ?v: Pages caches modules 10 min; a stale game.js would miss new exports
+import './fx.js?v=1';
+import { createSfx } from './sfx.js?v=1';
 import * as KIT from './kit.js?v=21';
-import { findPlayers } from './online.js?v=b68202f2';
+import { findPlayers } from './online.js?v=e980ca45';
 
-const BUILD = '2026-12-30.3';
+const BUILD = '2027-01-01.1';
 const LS = 'codenames:v1';
 const $ = (s, el = document) => el.querySelector(s);
 const esc = s => String(s ?? '').replace(/[&<>"']/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
@@ -66,7 +66,7 @@ function save() { try { localStorage.setItem(LS, JSON.stringify(S)); } catch (e)
 const draft = { table: { word: '', n: 1 }, play: { word: '', n: 1 } };
 let META = null, ASSOC = null, assocErr = null, PACKS = null;
 const packRows = new Map(); // pack id -> Promise (its rows are being / have been added to ASSOC)
-let gen = 0, botTimer = null, online = null, osnap = null, hint = null, actBusy = false, roomBusy = false;
+let gen = 0, botTimer = null, online = null, osnap = null, hint = null, actBusy = false, roomBusy = false, joining = false;
 
 // ------------------------------------------------------------------ sound & effects (js/fx.js + js/sfx.js)
 const FX = window.FX;
@@ -766,6 +766,7 @@ setInterval(() => {
 
 // extra: { code, style, rng } fix the board / clue style (guided game, Daily puzzle); anything else is kept on S.play
 function startLocal(variant, seats, extra = {}) {
+  dropJoin();
   abandonGame();
   stopGame();
   const { code, style, rng, ...keep } = extra;
@@ -1123,7 +1124,7 @@ function onlineSetupHTML() {
 
 async function ensureOnline() {
   if (online) return online;
-  const mod = await import('./online.js?v=b68202f2');
+  const mod = await import('./online.js?v=e980ca45');
   online = mod.createOnline({ game, gameId: 'codenames', botDelayMs: Math.round(900 * (BOT_SPEED[S.settings.botSpeed] || 1)) });
   online.on('change', snap => {
     osnap = snap;
@@ -1158,6 +1159,11 @@ async function onlineCreate() {
   stopGame();
   S.play = { kind: 'online' }; save(); renderAll();
 }
+/** Away from the online form (Back, another kind of game) while the host hasn't answered yet: the join stops. */
+function dropJoin() {
+  if (!joining) return;
+  joining = false; online.leave(); osnap = null;
+}
 async function onlineJoin() {
   const name = ($('#oname')?.value || '').trim() || 'Player';
   const code = ($('#ocode')?.value || '').trim().toUpperCase();
@@ -1169,9 +1175,10 @@ async function onlineJoin() {
   try {
     const o = await ensureOnline();
     toast('Joining…');
+    joining = true;
     r = await o.joinRoom(code, name);
-  } catch (e) { r = { ok: false, message: 'No connection. Try again.' }; } finally { roomBusy = false; }
-  if (!r.ok) return toast(r.message);
+  } catch (e) { r = { ok: false, message: 'No connection. Try again.' }; } finally { roomBusy = false; joining = false; }
+  if (!r.ok) { if (!r.left) toast(r.message); return; } // left = dropJoin(): nothing to say
   stopGame();
   S.play = { kind: 'online' }; save(); renderAll();
 }
@@ -1415,7 +1422,7 @@ document.addEventListener('click', e => {
       }
       break;
     }
-    case 'pick': S.setup.pick = v; save(); renderPlay(); break;
+    case 'pick': if (v !== 'online') dropJoin(); S.setup.pick = v; save(); renderPlay(); break;
     case 'seat': S.setup.seats[+v] = S.setup.seats[+v] === 'human' ? 'computer' : 'human'; save(); renderPlay(); break;
     case 'partner': S.setup.duetPartner = v; save(); renderPlay(); break;
     case 'start': startPicked(); break;
@@ -1559,6 +1566,7 @@ window.addEventListener('popstate', e => {
   // Back closes the rules sheet or My stats first
   if (COACH && COACH.rulesOpen()) { COACH.closeRules(); try { history.pushState({ tab: S.tab }, ''); } catch (x) {} return; }
   if (PF && PF.isOpen()) { PF.closePanel(); try { history.pushState({ tab: S.tab }, ''); } catch (x) {} return; }
+  dropJoin();
   if (e.state && e.state.tab) { S.tab = e.state.tab; save(); closeSheet(); renderAll(); }
 });
 // home-screen app (shared _pwa kit): a new deploy reloads by itself only when nothing would be lost

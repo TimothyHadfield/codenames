@@ -6,7 +6,7 @@
 //            then guessers alternate Red (even seats) and Blue (odd seats).
 //   coop    (official two-player rules, 2-6 seats): 0 = spymaster, the rest guess.
 //   duet    (2 seats): 0 = player A, 1 = player B (each sees one side of the key).
-import * as E from './engine.js';
+import * as E from './engine.js?v=1';
 
 let ASSOC = null;           // the word table (loaded by the page, or by tests in node)
 let BOARD_WORDS = null;     // board word strings, needed by setup before the table loads

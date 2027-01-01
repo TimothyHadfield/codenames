@@ -1,6 +1,7 @@
 # Codenames — progress
 
 ## START HERE
+2027-01-01 (build 2027-01-01.1, pwa 30): **shared kits swapped: `online.js` e980ca45, profile 2.5.2, fx 1.0.4** (nobody waits after the host's page reloads right after a friend's move; leaving takes at most about 3 s). `js/app.js`: Back, or another kind of game, while the host hasn't answered stops the join (`dropJoin()`), and a join that was left says nothing (`r.left`). Every import now carries a `?v=`: the same file has the same tag everywhere (else it loads twice); `manager-data/briefs/kit-bump.mjs` raises them.
 2026-12-14 (build 2026-12-14.1, pwa 21): **game log + challenge games** (profile kit 2.0, copied unchanged). `logSync()` in `js/app.js` runs on every `renderAll()`; names and per-game numbers are `LOG`/`details` in `js/kit.js`. A challenge game has no Undo, Hint, Idea, odds, heat or Links tab until it ends; the mark sits in the top bar. Pass-the-phone is logged but never a challenge. Short phones get slimmer New-game choices. Online games are now logged (not rated); not checked on live Firebase. Test: `node tests/challenge-ui.mjs <url> <outDir>`.
 
 Read this file, then `CLAUDE.md`, then the last entry of `chat.md`. Last updated: 2026-11-27 (fit pass, build 2026-11-27.1).
